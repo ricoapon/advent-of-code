@@ -2,11 +2,8 @@ package nl.ricoapon.year2026.day2;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -61,13 +58,15 @@ public class AlgorithmDay2 implements Algorithm {
         List<Waypoint> bestOrder = new ArrayList<>();
         Waypoint currentWaypoint = Waypoint.r;
         while (bestOrder.size() < total) {
-            Waypoint nextBest = existingWaypoints.stream().sorted(Comparator.comparing(currentWaypoint::distanceTo).reversed())
+            Waypoint nextBest = existingWaypoints.stream()
+                    .sorted(Comparator.comparing(currentWaypoint::distanceTo).reversed())
                     .findFirst().get();
             existingWaypoints.remove(nextBest);
             bestOrder.add(nextBest);
         }
 
-        // Alternatively, we could create a counting set and duplicate strings, but I found this easier to implement.
+        // Alternatively, we could create a counting set and duplicate strings, but I
+        // found this easier to implement.
         List<Waypoint> bestProgram = Stream.of(input.split("")).map(Waypoint::valueOf)
                 .sorted(Comparator.comparing(w -> bestOrder.indexOf(w)))
                 .toList();
