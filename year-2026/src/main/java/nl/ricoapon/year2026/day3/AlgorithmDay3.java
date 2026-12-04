@@ -33,7 +33,7 @@ public class AlgorithmDay3 implements Algorithm {
         for (Coordinate2D tree1 : trees) {
             for (Coordinate2D tree2 : trees) {
                 for (Square square : Square.generateAllSquares(tree1, tree2)) {
-                    if (trees.containsAll(square.getTrees())) {
+                    if (trees.containsAll(square.trees())) {
                         squares.add(square);
                     }
                 }
@@ -54,7 +54,7 @@ public class AlgorithmDay3 implements Algorithm {
         for (Coordinate2D tree1 : trees) {
             for (Coordinate2D tree2 : trees) {
                 for (Square square : Square.generateAllSquaresPart2(tree1, tree2)) {
-                    if (trees.containsAll(square.getTrees())) {
+                    if (trees.containsAll(square.trees())) {
                         squares.add(square);
                     }
                 }
