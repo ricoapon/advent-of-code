@@ -1,0 +1,14 @@
+part1:
+  input: 290
+  example: 1
+  example2: 1
+  example3: 2
+  example4: 2
+  example5: 5
+  example6: 30
+part2:
+  input: x
+  example7: 1
+  example8: 6
+  example9: 6
+  example10: 196
