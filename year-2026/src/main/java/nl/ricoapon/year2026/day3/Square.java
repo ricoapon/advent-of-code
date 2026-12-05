@@ -44,9 +44,8 @@ public record Square(Set<Coordinate2D> trees) {
         // In this case, we either have the exact corners or we need to find a rotated square.
         if (tree1.x() != tree2.x() && tree1.y() != tree2.y()) {
             Vector v = Vector.of(tree1, tree2);
-            // I don't understand exactly why, but for some reason I have to put tree2 here as input instead of v1.
-            Square rotatedSquare1 = new Square(v.findAllFourPointsClockwise(tree2));
-            Square rotatedSquare2 = new Square(v.findAllFourPointsCounterClockwise(tree2));
+            Square rotatedSquare1 = new Square(v.findAllFourPointsClockwise(tree1));
+            Square rotatedSquare2 = new Square(v.findAllFourPointsCounterClockwise(tree1));
 
             var squares = new ArrayList<>(List.of(rotatedSquare1, rotatedSquare2));
             squares.addAll(generateAllSquares(tree1, tree2));

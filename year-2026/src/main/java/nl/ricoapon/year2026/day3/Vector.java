@@ -8,7 +8,7 @@ import java.util.Set;
 public record Vector(int x, int y) {
 
     public static Vector of(Coordinate2D a, Coordinate2D b) {
-        return new Vector(a.x() - b.x(), a.y() - b.y());
+        return new Vector(b.x() - a.x(), b.y() - a.y());
     }
 
     public Coordinate2D plus(Coordinate2D c) {
