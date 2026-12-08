@@ -1,59 +1,55 @@
 package nl.ricoapon.year2026.day7;
 
-import nl.ricoapon.Coordinate2D;
 import nl.ricoapon.framework.Algorithm;
+import org.ojalgo.optimisation.ExpressionsBasedModel;
+import org.ojalgo.optimisation.Variable;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class AlgorithmDay7 implements Algorithm {
     @Override
     public Object part1(String input) {
-        var operations = of(input);
-        Map<String, Coordinate2D> determined = new HashMap<>();
-        var shovel = determine("SHOVEL", operations, determined);
-
-        return shovel.x() + "," + shovel.y();
-    }
-
-    private Coordinate2D determine(String node, Map<String, List<Operation>> operations, Map<String, Coordinate2D> determined) {
-        if (determined.containsKey(node)) {
-            return determined.get(node);
-        }
-
-        if (!operations.containsKey(node)) {
-            throw new RuntimeException("Does not contain '" + node + "'");
-        }
-
-        // Modification for part 2 requires List<Operation>, but for part 1 we can always assume it is size 1.
-        Operation operation = operations.get(node).getFirst();
-        Coordinate2D coordinate = operation.determine((x) -> determine(x, operations, determined));
-        determined.put(node, coordinate);
-        return coordinate;
-    }
-
-    private Map<String, List<Operation>> of(String input) {
-        Map<String, List<Operation>> result = new HashMap<>();
-
-        for (String line : input.split("\\r?\\n")) {
-            String node = line.substring(0, line.indexOf(" is "));
-            Operation operation = Operation.of(line);
-
-            if (result.containsKey(node)) {
-                result.get(node).add(operation);
-            } else {
-                result.put(node, new ArrayList<>(List.of(operation)));
-            }
-        }
-
-        return result;
+        return solveFor("SHOVEL", of(input));
     }
 
     @Override
     public Object part2(String input) {
-        return "x";
+        return solveFor("X", of(input));
+    }
+
+    private String solveFor(String solveForNode, Set<Operation> operations) {
+        ExpressionsBasedModel model = new ExpressionsBasedModel();
+
+        // Variables need to be declared, so we store them in this map.
+        Map<String, Variable> variables = new HashMap<>();
+        for (String node : operations.stream()
+                .flatMap(operation -> operation.getMentionedNodes().stream())
+                .distinct().toList()) {
+            // If we use integer variables, some variables won't have a solution and will make the solver return
+            // INFEASIBLE. To prevent this, we use real variables.
+            variables.put(node + "_x", model.newRealVariable(node + "_x"));
+            variables.put(node + "_y", model.newRealVariable(node + "_y"));
+        }
+
+        for (Operation operation : operations) {
+            operation.addEquation(model, variables);
+        }
+
+        var result = model.minimise();
+        if (!result.isFeasible()) {
+            throw new IllegalStateException("Solver returned " + result.getState());
+        }
+
+        var x = variables.get(solveForNode + "_x").getValue().stripTrailingZeros();
+        var y = variables.get(solveForNode + "_y").getValue().stripTrailingZeros();
+        return x.toPlainString() + "," + y.toPlainString();
+    }
+
+    private Set<Operation> of(String input) {
+        return Stream.of(input.split("\\r?\\n")).map(Operation::of).collect(Collectors.toSet());
     }
 }

@@ -1,17 +1,17 @@
 package nl.ricoapon.year2026.day7;
 
-import nl.ricoapon.Coordinate2D;
+import org.ojalgo.optimisation.ExpressionsBasedModel;
+import org.ojalgo.optimisation.Variable;
 
 import java.util.List;
-import java.util.function.Function;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public interface Operation {
-    String node();
-    Coordinate2D determine(Function<String, Coordinate2D> determineOthers);
+    List<String> getMentionedNodes();
 
-    List<String> getRelated();
+    void addEquation(ExpressionsBasedModel model, Map<String, Variable> variables);
 
     Pattern AT = Pattern.compile("(.*) is at (\\d+),(\\d+)");
     Pattern FROM = Pattern.compile("(.*) is (\\+?-?\\d+),(\\+?-?\\d+) from (.*)");
@@ -38,39 +38,64 @@ public interface Operation {
 
     record At(String node, int x, int y) implements Operation {
         @Override
-        public Coordinate2D determine(Function<String, Coordinate2D> determineOthers) {
-            return new Coordinate2D(x, y);
+        public List<String> getMentionedNodes() {
+            return List.of(node);
         }
 
         @Override
-        public List<String> getRelated() {
-            return List.of();
+        public void addEquation(ExpressionsBasedModel model, Map<String, Variable> variables) {
+            // "1 * node_x = x".
+            model.newConstraint(this + "_x")
+                    .add(variables.get(node + "_x"), 1)
+                    .level(x);
+
+            model.newConstraint(this + "_y")
+                    .add(variables.get(node + "_y"), 1)
+                    .level(y);
         }
     }
 
     record From(String node, int x, int y, String from) implements Operation {
         @Override
-        public Coordinate2D determine(Function<String, Coordinate2D> determineOthers) {
-            return determineOthers.apply(from).sum(new Coordinate2D(x, y));
+        public List<String> getMentionedNodes() {
+            return List.of(node, from);
         }
 
         @Override
-        public List<String> getRelated() {
-            return List.of(from);
+        public void addEquation(ExpressionsBasedModel model, Map<String, Variable> variables) {
+            // "1 * from_x + x = node_x", which we need to rewrite to "1 * node_x + (-1) * from_x = x"
+            model.newConstraint(this + "_x")
+                    .add(variables.get(node + "_x"), 1)
+                    .add(variables.get(from + "_x"), -1)
+                    .level(x);
+
+            model.newConstraint(this + "_y")
+                    .add(variables.get(node + "_y"), 1)
+                    .add(variables.get(from + "_y"), -1)
+                    .level(y);
         }
     }
 
     record Between(String node, String a, String b) implements Operation {
         @Override
-        public Coordinate2D determine(Function<String, Coordinate2D> determineOthers) {
-            Coordinate2D coordinateA = determineOthers.apply(a);
-            Coordinate2D coordinateB = determineOthers.apply(b);
-            return new Coordinate2D((coordinateA.x() + coordinateB.x()) / 2, (coordinateA.y() + coordinateB.y()) / 2);
+        public List<String> getMentionedNodes() {
+            return List.of(node, a, b);
         }
 
         @Override
-        public List<String> getRelated() {
-            return List.of(a, b);
+        public void addEquation(ExpressionsBasedModel model, Map<String, Variable> variables) {
+            // "node_x = (a_x + b_x) / 2", which we need to rewrite to "1 * node_x - 0.5 * a_x - 0.5 * b_x = 0"
+            model.newConstraint(this + "_x")
+                    .add(variables.get(node + "_x"), 1)
+                    .add(variables.get(a + "_x"), -0.5)
+                    .add(variables.get(b + "_x"), -0.5)
+                    .level(0);
+
+            model.newConstraint(this + "_y")
+                    .add(variables.get(node + "_y"), 1)
+                    .add(variables.get(a + "_y"), -0.5)
+                    .add(variables.get(b + "_y"), -0.5)
+                    .level(0);
         }
     }
 }

@@ -2,5 +2,5 @@ part1:
   input: 13456,19556
   example: 10185,13797
 part2:
-  input: x
-  example: x
+  input: 19067,13181
+  example2: 10185,13797
