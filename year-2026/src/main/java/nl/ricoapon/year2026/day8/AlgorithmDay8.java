@@ -43,6 +43,14 @@ public class AlgorithmDay8 implements Algorithm {
 
     @Override
     public Object part2(String input) {
+        // Idea that I don't have time to work out right now: I want to determine the final string character by character.
+        // You can work out a specific index by working backwards. You can determine in which iteration it sits, because
+        // index x is between `seed.length + n(n+1)/2` and `seed.length + (n+1)(n+2)/2`. Then you can determine the index
+        // of x inside this range, which you need to reverse (so if you have a range from 11 to 14, and you have 12, then
+        // it is index 1 in that range, reverse it to 2). You know that block n is always created from integers n to 2n.
+        // So we get n + (reversed index of x in range) is the lower index that is the same character.
+        // Now we can iteratively continue this until we find a value that is part of the seed. This is a relatively quick
+        // process, so we can probably just do this 8 times (doing it for a range sounds very difficult and tedious).
         return "x";
     }
 }
