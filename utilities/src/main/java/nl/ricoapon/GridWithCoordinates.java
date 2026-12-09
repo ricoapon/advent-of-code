@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -160,5 +161,17 @@ public class GridWithCoordinates<C> {
 
     public int getSizeY() {
         return sizeY;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        GridWithCoordinates<?> that = (GridWithCoordinates<?>) o;
+        return sizeX == that.sizeX && sizeY == that.sizeY && Objects.equals(grid, that.grid);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(grid, sizeX, sizeY);
     }
 }
