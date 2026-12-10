@@ -48,11 +48,9 @@ public class AlgorithmDay10 implements Algorithm {
             return new Puzzle(graph, robotEndpoints);
         }
 
-        private final static DijkstraAlgorithm<Coordinate2D> dijkstra = new DijkstraAlgorithm<>();
-
         public List<Long> shortestPaths() {
             return robotEndpoints.entrySet().stream()
-                    .map(entry -> (long) dijkstra.determineShortestPath(graph, entry.getKey(), entry.getValue()))
+                    .map(entry -> (long) DijkstraAlgorithm.determineShortestPath(graph, entry.getKey(), entry.getValue()))
                     .toList();
         }
     }

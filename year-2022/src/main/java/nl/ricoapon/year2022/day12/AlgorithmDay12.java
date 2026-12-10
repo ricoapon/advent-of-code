@@ -48,8 +48,7 @@ public class AlgorithmDay12 implements Algorithm {
         Pair<Coordinate2D, Node> end = graph.getAllNodes().stream().filter(p -> p.r().isEnd).findFirst().orElseThrow();
 
         // Use dijkstra.
-        DijkstraAlgorithm<Pair<Coordinate2D, Node>> dijkstraAlgorithm = new DijkstraAlgorithm<>();
-        int shortestPathLength = dijkstraAlgorithm.determineShortestPath(graph, start, end);
+        int shortestPathLength = DijkstraAlgorithm.determineShortestPath(graph, start, end);
 
         return "" + shortestPathLength;
     }
@@ -63,10 +62,9 @@ public class AlgorithmDay12 implements Algorithm {
         List<Pair<Coordinate2D, Node>> startNodes = graph.getAllNodes().stream().filter(p -> p.r().value == 0).toList();
         Pair<Coordinate2D, Node> end = graph.getAllNodes().stream().filter(p -> p.r().isEnd).findFirst().orElseThrow();
 
-        DijkstraAlgorithm<Pair<Coordinate2D, Node>> dijkstraAlgorithm = new DijkstraAlgorithm<>();
         int shortestPathLength = Integer.MAX_VALUE;
         for (Pair<Coordinate2D, Node> start : startNodes) {
-            int path = dijkstraAlgorithm.determineShortestPath(graph, start, end);
+            int path = DijkstraAlgorithm.determineShortestPath(graph, start, end);
             if (shortestPathLength > path) {
                 shortestPathLength = path;
             }

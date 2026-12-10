@@ -7,15 +7,12 @@ import nl.ricoapon.graphs.SimpleGraph;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class AlgorithmDay6 implements Algorithm {
-    private final DijkstraAlgorithm<String> dijkstra = new DijkstraAlgorithm<>();
-
     @Override
     public Object part1(String input) {
         var graph = of(input);
@@ -29,8 +26,8 @@ public class AlgorithmDay6 implements Algorithm {
         String corner2 = corners.get(1);
         String corner3 = corners.get(2);
         // We could be unfortunate to select two opposite corners. This ensures we always get one of the "adjacent" corners.
-        int squareSize = Math.min(dijkstra.determineShortestPath(graph, corner1, corner2),
-                dijkstra.determineShortestPath(graph, corner1, corner3));
+        int squareSize = Math.min(DijkstraAlgorithm.determineShortestPath(graph, corner1, corner2),
+                DijkstraAlgorithm.determineShortestPath(graph, corner1, corner3));
 
         // The middle node is the only node that is exactly the same distance from each corner. The distance should equal
         // the size of the square.
@@ -98,8 +95,8 @@ public class AlgorithmDay6 implements Algorithm {
         // Pick another random node to be the top right. This node could be the opposite corner, which we don't want.
         // We use distances to verify it is correct.
         String cornerTopRight = corners.get(1);
-        int distanceTopLeftToTopRight = dijkstra.determineShortestPath(graph, cornerTopLeft, cornerTopRight);
-        int verificationDistance = dijkstra.determineShortestPath(graph, cornerTopLeft, corners.get(2));
+        int distanceTopLeftToTopRight = DijkstraAlgorithm.determineShortestPath(graph, cornerTopLeft, cornerTopRight);
+        int verificationDistance = DijkstraAlgorithm.determineShortestPath(graph, cornerTopLeft, corners.get(2));
         if (verificationDistance < distanceTopLeftToTopRight) {
             distanceTopLeftToTopRight = verificationDistance;
             cornerTopRight = corners.get(2);
@@ -182,8 +179,8 @@ public class AlgorithmDay6 implements Algorithm {
     private Coordinate2D determineCoordinateForNode(SimpleGraph<String> graph, String cornerTopLeft, String cornerTopRight, int a, String node) {
         // If we check the distance from a corner to the node, we know that the node must be on the diagonal line of nodes
         // that are that distance from the corner. If we use two corners, those diagonals intersect on a single point.
-        int distanceTopLeft = dijkstra.determineShortestPath(graph, cornerTopLeft, node);
-        int distanceTopRight = dijkstra.determineShortestPath(graph, cornerTopRight, node);
+        int distanceTopLeft = DijkstraAlgorithm.determineShortestPath(graph, cornerTopLeft, node);
+        int distanceTopRight = DijkstraAlgorithm.determineShortestPath(graph, cornerTopRight, node);
 
         // All nodes that are distance d1 from the top left corner are nodes (x,y) with x+y=d1.
         // All nodes that are distance d2 from the top right corner (a,0) are nodes (x,y) with x-y=a-d2.

@@ -8,8 +8,8 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 @SuppressWarnings("DuplicatedCode")
-public class DijkstraAlgorithm<N> {
-    public int determineShortestPath(WeightedDirectedGraph<N> graph, N source, N target) {
+public class DijkstraAlgorithm {
+    public static <N> int determineShortestPath(WeightedDirectedGraph<N> graph, N source, N target) {
         Map<N, Integer> distance = new HashMap<>();
         graph.getAllNodes().forEach(node -> distance.put(node, Integer.MAX_VALUE));
         distance.put(source, 0);
@@ -39,7 +39,7 @@ public class DijkstraAlgorithm<N> {
         return distance.get(target);
     }
 
-    public int determineShortestPath(SimpleGraph<N> graph, N source, N target) {
+    public static <N> int determineShortestPath(SimpleGraph<N> graph, N source, N target) {
         Map<N, Integer> distance = new HashMap<>();
         graph.getAllNodes().forEach(node -> distance.put(node, Integer.MAX_VALUE));
         distance.put(source, 0);

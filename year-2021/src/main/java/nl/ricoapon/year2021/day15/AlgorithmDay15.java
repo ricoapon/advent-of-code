@@ -32,12 +32,11 @@ public class AlgorithmDay15 implements Algorithm {
 
     private int calculateShortestDistance(List<List<Integer>> weights) {
         WeightedDirectedGraph<Coordinate2D> graph = createGraph(weights);
-        DijkstraAlgorithm<Coordinate2D> dijkstraAlgorithm = new DijkstraAlgorithm<>();
 
         Coordinate2D startingCoordinate = new Coordinate2D(0, 0);
         Coordinate2D destinationCoordinate = new Coordinate2D(weights.size() - 1, weights.get(0).size() - 1);
 
-        return dijkstraAlgorithm.determineShortestPath(graph, startingCoordinate, destinationCoordinate);
+        return DijkstraAlgorithm.determineShortestPath(graph, startingCoordinate, destinationCoordinate);
     }
 
     @Override
