@@ -2,6 +2,7 @@ package nl.ricoapon.year2026.day11;
 
 import nl.ricoapon.framework.Algorithm;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,6 +15,8 @@ public class AlgorithmDay11 implements Algorithm {
 
     interface Instruction {
         long apply(long acc);
+
+        List<Long> reverseApply(long target);
 
         static Instruction of(String line) {
             Instruction instruction = null;
@@ -51,6 +54,11 @@ public class AlgorithmDay11 implements Algorithm {
             public long apply(long acc) {
                 return value + acc;
             }
+
+            @Override
+            public List<Long> reverseApply(long target) {
+                return List.of(target - value);
+            }
         }
 
         record Subtract(long value) implements Instruction {
@@ -58,12 +66,35 @@ public class AlgorithmDay11 implements Algorithm {
             public long apply(long acc) {
                 return value - acc;
             }
+
+            @Override
+            public List<Long> reverseApply(long target) {
+                return List.of(value - target);
+            }
         }
 
         record InstructionWithIf(Instruction instruction, MyPredicate predicate) implements Instruction {
             @Override
             public long apply(long acc) {
                 return predicate.test(acc) ? instruction.apply(acc) : acc;
+            }
+
+            @Override
+            public List<Long> reverseApply(long target) {
+                List<Long> result = new ArrayList<>();
+                // If the target is outside the range to apply the instruction, then the target itself is a valid value.
+                if (!predicate.test(target)) {
+                    result.add(target);
+                }
+
+                // When reverse applying, we need to make sure that it is actually possible to get to that value.
+                // Note that the instructions we wrap always have a single result.
+                long possible = instruction.reverseApply(target).getFirst();
+                if (predicate.test(possible)) {
+                    result.add(possible);
+                }
+
+                return result;
             }
         }
     }
