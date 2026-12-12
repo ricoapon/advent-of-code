@@ -2,114 +2,75 @@ package nl.ricoapon.year2026.day9;
 
 import nl.ricoapon.Coordinate2D;
 import nl.ricoapon.GridWithCoordinates;
+import nl.ricoapon.Pair;
 import nl.ricoapon.framework.Algorithm;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.DAMAGED_TRACE;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.OBSTRUCTION;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.BOTTOM;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.LEFT;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.RIGHT;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.TOP;
-
+import static nl.ricoapon.year2026.day9.Cell.DAMAGED_TRACE;
+import static nl.ricoapon.year2026.day9.Cell.OBSTRUCTION;
 
 public class AlgorithmDay9 implements Algorithm {
-    enum Direction {
-        // x and y are reversed in our grid and mirrored. So moving up is decreasing x.
-        TOP((c) -> new Coordinate2D(c.x() - 1, c.y())),
-        BOTTOM((c) -> new Coordinate2D(c.x() + 1, c.y())),
-        LEFT((c) -> new Coordinate2D(c.x(), c.y() - 1)),
-        RIGHT((c) -> new Coordinate2D(c.x(), c.y() + 1));
-
-        private final UnaryOperator<Coordinate2D> apply;
-
-        Direction(UnaryOperator<Coordinate2D> apply) {
-            this.apply = apply;
-        }
-
-        public Coordinate2D apply(Coordinate2D c) {
-            return apply.apply(c);
-        }
-
-        public Direction opposite() {
-            return switch (this) {
-                case TOP -> BOTTOM;
-                case BOTTOM -> TOP;
-                case LEFT -> RIGHT;
-                case RIGHT -> LEFT;
-            };
-        }
-    }
-
-    enum Cell {
-        OBSTRUCTION("#", 0, (d) -> false),
-        DAMAGED_TRACE(".", 0, (d) -> true),
-        VERTICAL_TRACE("|", 2, (d) -> List.of(TOP, BOTTOM).contains(d)),
-        HORIZONTAL_TRACE("-", 3, (d) -> List.of(LEFT, RIGHT).contains(d)),
-        CORNER_F("F", 5, (d) -> List.of(BOTTOM, RIGHT).contains(d)),
-        CORNER_7("7", 7, (d) -> List.of(BOTTOM, LEFT).contains(d)),
-        CORNER_L("L", 11, (d) -> List.of(TOP, RIGHT).contains(d)),
-        CORNER_J("J", 13, (d) -> List.of(TOP, LEFT).contains(d));
-
-        private final String character;
-        private final int score;
-        private final Predicate<Direction> connectsTo;
-
-        Cell(String character, int score, Predicate<Direction> isConnectedFrom) {
-            this.character = character;
-            this.score = score;
-            this.connectsTo = isConnectedFrom;
-        }
-
-        public static Cell of(String character) {
-            return Arrays.stream(Cell.values()).filter(c -> c.character.equals(character)).findFirst().orElseThrow();
-        }
-
-        public int getScore() {
-            return score;
-        }
-
-        public boolean connectsTo(Direction direction) {
-            return connectsTo.test(direction);
-        }
-
-        public boolean canConnectFrom(Direction direction) {
-            return connectsTo.test(direction.opposite());
-        }
-    }
 
     private GridWithCoordinates<Cell> of(String input) {
         return GridWithCoordinates.ofString(input, Cell::of);
     }
 
-    @Override
-    public Object part1(String input) {
-        var grid = of(input);
-
-        while (true) {
-            final var finalGrid = grid;
-            var newGrid = grid.creatNewGrid(c -> determineNewCell(finalGrid, c));
-            if (newGrid.equals(grid)) {
-                break;
-            }
-            grid = newGrid;
-        }
-
-        return score(grid);
+    private long score(GridWithCoordinates<Cell> grid) {
+        return grid.stream().mapToLong(p ->
+                p.getR().getScore() * (1 + p.getL().x() + p.getL().y() * 1000L)
+        ).sum();
     }
 
-    private Cell determineNewCell(GridWithCoordinates<Cell> grid, Coordinate2D coordinate) {
-        var currentCell = grid.getCell(coordinate);
-        if (currentCell != DAMAGED_TRACE) {
-            return currentCell;
-        }
+    @Override
+    public Object part1(String input) {
+        return score(deduceAllPossibleSteps(of(input)));
+    }
 
+    private Stream<Coordinate2D> determineNeighbors(MutatableGrid grid, Coordinate2D coordinate) {
+        return Arrays.stream(Direction.values()).map(d -> d.apply(coordinate)).filter(grid::contains);
+    }
+
+    private GridWithCoordinates<Cell> deduceAllPossibleSteps(GridWithCoordinates<Cell> grid) {
+        var deduction = new MutatableGrid(grid);
+        deduceAllPossibleSteps(deduction);
+        return deduction.hasChanges() ? grid.creatNewGrid(deduction::getCell) : grid;
+    }
+
+    // Make it faster by only checking neighbors of changed cells on every iteration.
+    private void deduceAllPossibleSteps(MutatableGrid grid) {
+        Set<Coordinate2D> coordinatesToCheck = grid.stream()
+                .filter(p -> p.getR() == DAMAGED_TRACE)
+                .map(Pair::getL)
+                .collect(Collectors.toSet());
+
+        while (!coordinatesToCheck.isEmpty()) {
+            Map<Coordinate2D, Cell> batch = new HashMap<>();
+            for (Coordinate2D coordinate : coordinatesToCheck) {
+                Cell newValue = determineNewCell(grid, coordinate);
+                if (newValue != DAMAGED_TRACE) {
+                    batch.put(coordinate, newValue);
+                }
+            }
+
+            grid.putAll(batch);
+            coordinatesToCheck = batch.keySet().stream()
+                    .flatMap(c -> determineNeighbors(grid, c))
+                    .filter(c -> grid.getCell(c) == DAMAGED_TRACE)
+                    .collect(Collectors.toSet());
+        }
+    }
+
+    // We assume that the given cell can still be determined (e.g. equals DAMAGED_TRACE).
+    private Set<Cell> possibleCellsAt(MutatableGrid grid, Coordinate2D coordinate) {
         // We look at each direction, but also want to know whether that given cell is allowed to connect to the current
         // cell. For example, if we have "F" to the left, it can, but to the right it cannot. I think the easiest
         // solution is to just write out all the cases. Not that much work.
@@ -122,26 +83,127 @@ public class AlgorithmDay9 implements Algorithm {
         for (Direction direction : Direction.values()) {
             var c = direction.apply(coordinate);
             // If cell cannot connect to the cell above it, then remove those options.
-            if (!(grid.containsCoordindate2D(c) && grid.getCell(c).canConnectFrom(direction))) {
+            if (!(grid.contains(c) && grid.getCell(c).canConnectFrom(direction))) {
                 possibleCellValues.removeIf(cell -> cell.connectsTo(direction));
             }
             // If cell has a connection to this cell, then it must connect.
-            if (grid.containsCoordindate2D(c) && grid.getCell(c).canConnectFrom(direction) && grid.getCell(c) != DAMAGED_TRACE) {
+            if (grid.contains(c) && grid.getCell(c).canConnectFrom(direction) && grid.getCell(c) != DAMAGED_TRACE) {
                 possibleCellValues.removeIf(cell -> !cell.connectsTo(direction));
             }
         }
 
-        return possibleCellValues.size() == 1 ? possibleCellValues.iterator().next() : currentCell;
+        return possibleCellValues;
     }
 
-    private long score(GridWithCoordinates<Cell> grid) {
-        return grid.stream().mapToLong(p ->
-                p.getR().getScore() * (1 + p.getL().x() + p.getL().y() * 1000L)
-        ).sum();
+    private Cell determineNewCell(MutatableGrid grid, Coordinate2D coordinate) {
+        var currentCell = grid.getCell(coordinate);
+        if (currentCell != DAMAGED_TRACE) {
+            return currentCell;
+        }
+
+        Set<Cell> possibleCellValues = possibleCellsAt(grid, coordinate);
+
+        return possibleCellValues.size() == 1 ? possibleCellValues.iterator().next() : currentCell;
     }
 
     @Override
     public Object part2(String input) {
-        return "x";
+        var grid = deduceAllPossibleSteps(of(input));
+        int maxCycleLength = (grid.getSizeX() * grid.getSizeY()) - grid.stream().filter(p -> p.getR() == OBSTRUCTION).toList().size();
+
+        while (true) {
+            final var finalGrid = grid;
+            var newGrid = grid.creatNewGrid(c -> determineNewCellPart2(finalGrid, c, maxCycleLength));
+            if (newGrid.equals(grid)) {
+                break;
+            }
+            grid = newGrid;
+        }
+
+        return score(grid);
+    }
+
+    private Cell determineNewCellPart2(GridWithCoordinates<Cell> grid, Coordinate2D coordinate, int maxCycleLength) {
+        var currentCell = grid.getCell(coordinate);
+        if (currentCell != DAMAGED_TRACE) {
+            return currentCell;
+        }
+
+        Set<Cell> possibleCellValues = possibleCellsAt(new MutatableGrid(grid), coordinate);
+
+        if (possibleCellValues.size() == 1) {
+            return possibleCellValues.iterator().next();
+        }
+
+        // If we have 3 or more options, we would calculate too much. Only go with cycle determination if we have 2 options.
+        if (possibleCellValues.size() != 2) {
+            return currentCell;
+        }
+
+        // We have two options. Let's see if adding one of the two options add a cycle.
+        List<Cell> possibleOptions = possibleCellValues.stream()
+                .filter(possibleCell -> isOptionPossible(grid, coordinate, possibleCell, maxCycleLength)).toList();
+
+        if (possibleOptions.size() != 1) {
+            return currentCell;
+        }
+        return possibleOptions.getFirst();
+    }
+
+    private boolean isOptionPossible(GridWithCoordinates<Cell> grid, Coordinate2D coordinate, Cell cell, int maxCycleLength) {
+        var trial = new MutatableGrid(grid);
+        trial.put(coordinate, cell);
+        deduceAllPossibleSteps(trial);
+        return !doesGridContainClosedCycle(trial, coordinate, maxCycleLength);
+    }
+
+    private Stream<Coordinate2D> getWalkableAdjacentNodes(MutatableGrid grid, Coordinate2D coordinate) {
+        var currentCell = grid.getCell(coordinate);
+        return Arrays.stream(Direction.values())
+                .filter(currentCell::connectsTo)
+                .map(d -> d.apply(coordinate))
+                .filter(grid::contains)
+                .filter(c -> grid.getCell(c) != DAMAGED_TRACE);
+    }
+
+    private static class Edge extends HashSet<Coordinate2D> {
+        public Edge(Collection<? extends Coordinate2D> c) {
+            super(c);
+        }
+
+        public Coordinate2D getOtherEdge(Coordinate2D c) {
+            return this.stream().filter(x -> !x.equals(c)).findFirst().orElseThrow();
+        }
+    }
+
+    private boolean doesGridContainClosedCycle(MutatableGrid grid, Coordinate2D start, int maxCycleSize) {
+        // We know that from any point, we only have two directions to go to. Just follow a single direction, and we
+        // should return to the start if a cycle is available. Note that we cannot just store nodes as a path, because
+        // we have an undirected graph
+        Set<Edge> path = new HashSet<>();
+        Coordinate2D headOfPath = start;
+
+        while (true) {
+            final var finalHeadOfPath = headOfPath;
+            Set<Edge> edgesToWalk = getWalkableAdjacentNodes(grid, headOfPath)
+                    .map(c -> new Edge(List.of(c, finalHeadOfPath)))
+                    .filter(e -> !path.contains(e))
+                    .collect(Collectors.toSet());
+
+            if (edgesToWalk.isEmpty()) {
+                return false;
+            }
+
+            // Just pick a direction and continue it.
+            Edge nextEdge = edgesToWalk.iterator().next();
+            path.add(nextEdge);
+            headOfPath = nextEdge.getOtherEdge(headOfPath);
+
+            // The first edge we choose always contains the start node, so ignore this. If we ever find the start again,
+            // then we found a cycle.
+            if (nextEdge.contains(start) && path.size() > 1) {
+                return path.size() < maxCycleSize;
+            }
+        }
     }
 }
