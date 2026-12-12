@@ -8,33 +8,63 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.CORNER_7;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.CORNER_F;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.CORNER_J;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.CORNER_L;
 import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.DAMAGED_TRACE;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.HORIZONTAL_TRACE;
 import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.OBSTRUCTION;
-import static nl.ricoapon.year2026.day9.AlgorithmDay9.Cell.VERTICAL_TRACE;
+import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.BOTTOM;
+import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.LEFT;
+import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.RIGHT;
+import static nl.ricoapon.year2026.day9.AlgorithmDay9.Direction.TOP;
+
 
 public class AlgorithmDay9 implements Algorithm {
+    enum Direction {
+        // x and y are reversed in our grid and mirrored. So moving up is decreasing x.
+        TOP((c) -> new Coordinate2D(c.x() - 1, c.y())),
+        BOTTOM((c) -> new Coordinate2D(c.x() + 1, c.y())),
+        LEFT((c) -> new Coordinate2D(c.x(), c.y() - 1)),
+        RIGHT((c) -> new Coordinate2D(c.x(), c.y() + 1));
+
+        private final UnaryOperator<Coordinate2D> apply;
+
+        Direction(UnaryOperator<Coordinate2D> apply) {
+            this.apply = apply;
+        }
+
+        public Coordinate2D apply(Coordinate2D c) {
+            return apply.apply(c);
+        }
+
+        public Direction opposite() {
+            return switch (this) {
+                case TOP -> BOTTOM;
+                case BOTTOM -> TOP;
+                case LEFT -> RIGHT;
+                case RIGHT -> LEFT;
+            };
+        }
+    }
+
     enum Cell {
-        OBSTRUCTION("#", 0),
-        DAMAGED_TRACE(".", 0),
-        VERTICAL_TRACE("|", 2),
-        HORIZONTAL_TRACE("-", 3),
-        CORNER_F("F", 5),
-        CORNER_7("7", 7),
-        CORNER_L("L", 11),
-        CORNER_J("J", 13);
+        OBSTRUCTION("#", 0, (d) -> false),
+        DAMAGED_TRACE(".", 0, (d) -> true),
+        VERTICAL_TRACE("|", 2, (d) -> List.of(TOP, BOTTOM).contains(d)),
+        HORIZONTAL_TRACE("-", 3, (d) -> List.of(LEFT, RIGHT).contains(d)),
+        CORNER_F("F", 5, (d) -> List.of(BOTTOM, RIGHT).contains(d)),
+        CORNER_7("7", 7, (d) -> List.of(BOTTOM, LEFT).contains(d)),
+        CORNER_L("L", 11, (d) -> List.of(TOP, RIGHT).contains(d)),
+        CORNER_J("J", 13, (d) -> List.of(TOP, LEFT).contains(d));
 
         private final String character;
         private final int score;
+        private final Predicate<Direction> connectsTo;
 
-        Cell(String character, int score) {
+        Cell(String character, int score, Predicate<Direction> isConnectedFrom) {
             this.character = character;
             this.score = score;
+            this.connectsTo = isConnectedFrom;
         }
 
         public static Cell of(String character) {
@@ -43,6 +73,14 @@ public class AlgorithmDay9 implements Algorithm {
 
         public int getScore() {
             return score;
+        }
+
+        public boolean connectsTo(Direction direction) {
+            return connectsTo.test(direction);
+        }
+
+        public boolean canConnectFrom(Direction direction) {
+            return connectsTo.test(direction.opposite());
         }
     }
 
@@ -66,7 +104,6 @@ public class AlgorithmDay9 implements Algorithm {
         return score(grid);
     }
 
-    @SuppressWarnings("DuplicatedCode")
     private Cell determineNewCell(GridWithCoordinates<Cell> grid, Coordinate2D coordinate) {
         var currentCell = grid.getCell(coordinate);
         if (currentCell != DAMAGED_TRACE) {
@@ -81,59 +118,16 @@ public class AlgorithmDay9 implements Algorithm {
         Set<Cell> possibleCellValues = new HashSet<>(List.of(Cell.values()));
         possibleCellValues.remove(DAMAGED_TRACE);
         possibleCellValues.remove(OBSTRUCTION);
-        int x = coordinate.x();
-        int y = coordinate.y();
 
-        // x and y are reversed in our grid and mirrored. So moving up is decreasing x.
-
-        // Top.
-        {
-            var c = new Coordinate2D(x - 1, y);
+        for (Direction direction : Direction.values()) {
+            var c = direction.apply(coordinate);
             // If cell cannot connect to the cell above it, then remove those options.
-            if (!(grid.containsCoordindate2D(c) &&
-                    List.of(DAMAGED_TRACE, VERTICAL_TRACE, CORNER_F, CORNER_7).contains(grid.getCell(c)))) {
-                List.of(VERTICAL_TRACE, CORNER_L, CORNER_J).forEach(possibleCellValues::remove);
+            if (!(grid.containsCoordindate2D(c) && grid.getCell(c).canConnectFrom(direction))) {
+                possibleCellValues.removeIf(cell -> cell.connectsTo(direction));
             }
             // If cell has a connection to this cell, then it must connect.
-            if (grid.containsCoordindate2D(c) &&
-                    List.of(VERTICAL_TRACE, CORNER_F, CORNER_7).contains(grid.getCell(c))) {
-                possibleCellValues.retainAll(List.of(VERTICAL_TRACE, CORNER_L, CORNER_J));
-            }
-        }
-        // Bottom
-        {
-            var c = new Coordinate2D(x + 1, y);
-            if (!(grid.containsCoordindate2D(c) &&
-                    List.of(DAMAGED_TRACE, VERTICAL_TRACE, CORNER_L, CORNER_J).contains(grid.getCell(c)))) {
-                List.of(VERTICAL_TRACE, CORNER_F, CORNER_7).forEach(possibleCellValues::remove);
-            }
-            if (grid.containsCoordindate2D(c) &&
-                    List.of(VERTICAL_TRACE, CORNER_L, CORNER_J).contains(grid.getCell(c))) {
-                possibleCellValues.retainAll(List.of(VERTICAL_TRACE, CORNER_F, CORNER_7));
-            }
-        }
-        // Left.
-        {
-            var c = new Coordinate2D(x, y - 1);
-            if (!(grid.containsCoordindate2D(c) &&
-                    List.of(DAMAGED_TRACE, HORIZONTAL_TRACE, CORNER_F, CORNER_L).contains(grid.getCell(c)))) {
-                List.of(HORIZONTAL_TRACE, CORNER_7, CORNER_J).forEach(possibleCellValues::remove);
-            }
-            if (grid.containsCoordindate2D(c) &&
-                    List.of(HORIZONTAL_TRACE, CORNER_F, CORNER_L).contains(grid.getCell(c))) {
-                possibleCellValues.retainAll(List.of(HORIZONTAL_TRACE, CORNER_7, CORNER_J));
-            }
-        }
-        // Right
-        {
-            var c = new Coordinate2D(x, y + 1);
-            if (!(grid.containsCoordindate2D(c) &&
-                    List.of(DAMAGED_TRACE, HORIZONTAL_TRACE, CORNER_7, CORNER_J).contains(grid.getCell(c)))) {
-                List.of(HORIZONTAL_TRACE, CORNER_F, CORNER_L).forEach(possibleCellValues::remove);
-            }
-            if (grid.containsCoordindate2D(c) &&
-                    List.of(HORIZONTAL_TRACE, CORNER_7, CORNER_J).contains(grid.getCell(c))) {
-                possibleCellValues.retainAll(List.of(HORIZONTAL_TRACE, CORNER_F, CORNER_L));
+            if (grid.containsCoordindate2D(c) && grid.getCell(c).canConnectFrom(direction) && grid.getCell(c) != DAMAGED_TRACE) {
+                possibleCellValues.removeIf(cell -> !cell.connectsTo(direction));
             }
         }
 
