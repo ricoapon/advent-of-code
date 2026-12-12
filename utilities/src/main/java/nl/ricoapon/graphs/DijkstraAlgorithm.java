@@ -40,7 +40,6 @@ public class DijkstraAlgorithm {
 
     public static <N> int determineShortestPath(SimpleGraph<N> graph, N source, N target) {
         Map<N, Integer> distance = new HashMap<>();
-        graph.getAllNodes().forEach(node -> distance.put(node, Integer.MAX_VALUE));
         distance.put(source, 0);
 
         PriorityQueue<N> queue = new PriorityQueue<>(Comparator.comparingInt(distance::get));
