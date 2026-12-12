@@ -2,5 +2,5 @@ part1:
   input: 30468096000
   example: 48384
 part2:
-  input: x
-  example: x
+  input: 591847776
+  example: 11424
