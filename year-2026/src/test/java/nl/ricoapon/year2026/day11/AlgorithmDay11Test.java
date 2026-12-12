@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static nl.ricoapon.year2026.day11.AlgorithmDay11.consolidate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
