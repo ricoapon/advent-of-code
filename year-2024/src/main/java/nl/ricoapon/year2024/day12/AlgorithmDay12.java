@@ -38,8 +38,7 @@ public class AlgorithmDay12 implements Algorithm {
             return p1.getR().equals(p2.getR());
         };
 
-        Set<Set<Pair<Coordinate2D, String>>> regions = new ConnectedRegionAlgorithm()
-                .determineAllOrthogonallyConnectedRegions(grid, isAdjacent);
+        Set<Set<Pair<Coordinate2D, String>>> regions = ConnectedRegionAlgorithm.determineAllOrthogonallyConnectedRegions(grid, isAdjacent);
 
         return regions.stream().mapToInt(r -> determineFenceCost(r, grid)).sum();
     }
@@ -68,8 +67,7 @@ public class AlgorithmDay12 implements Algorithm {
                 return adjacentNodes;
             };
 
-            nrOfSides += new ConnectedRegionAlgorithm()
-                    .determineAllConnectedRegions(subRegion, getAdjacentNodes).size();
+            nrOfSides += ConnectedRegionAlgorithm.determineAllConnectedRegions(subRegion, getAdjacentNodes).size();
         }
 
         int area = coordinateRegion.size();
@@ -86,8 +84,7 @@ public class AlgorithmDay12 implements Algorithm {
             return p1.getR().equals(p2.getR());
         };
 
-        Set<Set<Pair<Coordinate2D, String>>> regions = new ConnectedRegionAlgorithm()
-                .determineAllOrthogonallyConnectedRegions(grid, isAdjacent);
+        Set<Set<Pair<Coordinate2D, String>>> regions = ConnectedRegionAlgorithm.determineAllOrthogonallyConnectedRegions(grid, isAdjacent);
 
         return regions.stream().mapToInt(r -> determineFenceCostPart2(r, grid)).sum();
     }

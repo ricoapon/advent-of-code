@@ -13,7 +13,7 @@ import nl.ricoapon.Pair;
 public class ConnectedRegionAlgorithm {
 
     // Basically T = Pair<Coordinate2D, C>
-    public <C> Set<Set<Pair<Coordinate2D, C>>> determineAllOrthogonallyConnectedRegions(GridWithCoordinates<C> grid, BiPredicate<Pair<Coordinate2D, C>, Pair<Coordinate2D, C>> isAdjacent) {
+    public static <C> Set<Set<Pair<Coordinate2D, C>>> determineAllOrthogonallyConnectedRegions(GridWithCoordinates<C> grid, BiPredicate<Pair<Coordinate2D, C>, Pair<Coordinate2D, C>> isAdjacent) {
         Set<Pair<Coordinate2D, C>> allNodes = grid.stream().collect(Collectors.toSet());
         Function<Pair<Coordinate2D, C>, Set<Pair<Coordinate2D, C>>> getAdjacentNodes = (p) -> {
             return grid.determineHorizontalAndVerticalAdjacentCoordinates(p.getL()).stream()
@@ -25,7 +25,7 @@ public class ConnectedRegionAlgorithm {
         return determineAllConnectedRegions(allNodes, getAdjacentNodes);
     }
 
-    public <T> Set<Set<T>> determineAllConnectedRegions(Set<T> allNodes, Function<T, Set<T>> getAdjacentNodes) {
+    public static <T> Set<Set<T>> determineAllConnectedRegions(Set<T> allNodes, Function<T, Set<T>> getAdjacentNodes) {
         Set<Set<T>> result = new HashSet<>();
         Set<T> undiscoveredNodes = new HashSet<>(allNodes);
 
@@ -41,7 +41,7 @@ public class ConnectedRegionAlgorithm {
         return result;
     }
 
-    private <T> void dfsAddConnectedNodes(Set<T> undiscoveredNodes, T currentNode, Set<T> region,
+    private static <T> void dfsAddConnectedNodes(Set<T> undiscoveredNodes, T currentNode, Set<T> region,
             Function<T, Set<T>> getAdjacentNodes) {
         region.add(currentNode);
         for (var adjacentNode : getAdjacentNodes.apply(currentNode)) {
