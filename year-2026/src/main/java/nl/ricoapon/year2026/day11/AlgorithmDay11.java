@@ -3,9 +3,12 @@ package nl.ricoapon.year2026.day11;
 import nl.ricoapon.framework.Algorithm;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class AlgorithmDay11 implements Algorithm {
@@ -13,10 +16,32 @@ public class AlgorithmDay11 implements Algorithm {
     private final static Pattern SUBTRACT = Pattern.compile("acc = (-?\\d+) - acc ?.*");
     private final static Pattern IF = Pattern.compile(".* if acc ([<>]) (-?\\d+)");
 
+    // Range is inclusive.
+    public record Range(long min, long max) {
+        public Range {
+            if (min > max) {
+                throw new RuntimeException("Incorrect range creation");
+            }
+        }
+
+        public long size() {
+            return max - min + 1;
+        }
+
+        // Return the intersection of the two ranges. This could be empty.
+        public Optional<Range> intersection(Range other) {
+            if (max < other.min || other.max < min) {
+                return Optional.empty();
+            }
+
+            return Optional.of(new Range(Math.max(min, other.min), Math.min(max, other.max)));
+        }
+    }
+
     interface Instruction {
         long apply(long acc);
 
-        List<Long> reverseApply(long target);
+        List<Range> reverseApply(Range range);
 
         static Instruction of(String line) {
             Instruction instruction = null;
@@ -37,7 +62,6 @@ public class AlgorithmDay11 implements Algorithm {
             return instruction;
         }
 
-
         record MyPredicate(boolean greaterThan, long boundary) {
             boolean test(long value) {
                 if (greaterThan && value > boundary) {
@@ -46,6 +70,22 @@ public class AlgorithmDay11 implements Algorithm {
                     return true;
                 }
                 return false;
+            }
+
+            public Range allValuesThatSatisfy() {
+                if (greaterThan) {
+                    return new Range(boundary + 1, Long.MAX_VALUE);
+                } else {
+                    return new Range(Long.MIN_VALUE, boundary - 1);
+                }
+            }
+
+            public Range allValuesThatDoNotSatisfy() {
+                if (greaterThan) {
+                    return new Range(Long.MIN_VALUE, boundary);
+                } else {
+                    return new Range(boundary, Long.MAX_VALUE);
+                }
             }
         }
 
@@ -56,8 +96,8 @@ public class AlgorithmDay11 implements Algorithm {
             }
 
             @Override
-            public List<Long> reverseApply(long target) {
-                return List.of(target - value);
+            public List<Range> reverseApply(Range range) {
+                return List.of(new Range(range.min - value, range.max - value));
             }
         }
 
@@ -68,8 +108,8 @@ public class AlgorithmDay11 implements Algorithm {
             }
 
             @Override
-            public List<Long> reverseApply(long target) {
-                return List.of(value - target);
+            public List<Range> reverseApply(Range range) {
+                return List.of(new Range(value - range.max, value - range.min));
             }
         }
 
@@ -80,19 +120,15 @@ public class AlgorithmDay11 implements Algorithm {
             }
 
             @Override
-            public List<Long> reverseApply(long target) {
-                List<Long> result = new ArrayList<>();
-                // If the target is outside the range to apply the instruction, then the target itself is a valid value.
-                if (!predicate.test(target)) {
-                    result.add(target);
-                }
+            public List<Range> reverseApply(Range range) {
+                List<Range> result = new ArrayList<>();
 
-                // When reverse applying, we need to make sure that it is actually possible to get to that value.
-                // Note that the instructions we wrap always have a single result.
-                long possible = instruction.reverseApply(target).getFirst();
-                if (predicate.test(possible)) {
-                    result.add(possible);
-                }
+                // All the items that don't satisfy the predicate are mapped to themselves, so they work anyhow.
+                range.intersection(predicate.allValuesThatDoNotSatisfy()).ifPresent(result::add);
+
+                // Now there are elements that could also map to the range, as long as they satisfy the predicate.
+                instruction.reverseApply(range).getFirst()
+                        .intersection(predicate.allValuesThatSatisfy()).ifPresent(result::add);
 
                 return result;
             }
@@ -111,6 +147,42 @@ public class AlgorithmDay11 implements Algorithm {
 
     @Override
     public Object part2(String input) {
-        return "x";
+        List<Instruction> instructions = Stream.of(input.split("\\r?\\n")).map(Instruction::of).toList().reversed();
+        List<Range> ranges = new ArrayList<>(List.of(new Range(2026L, 2026L)));
+        for (Instruction instruction : instructions) {
+            ranges = ranges.stream().flatMap(range -> instruction.reverseApply(range).stream()).collect(Collectors.toCollection(ArrayList::new));
+            ranges = consolidate(ranges);
+        }
+        return ranges.stream().mapToLong(Range::size).sum();
+    }
+
+    @SuppressWarnings("ConstantValue")
+    static List<Range> consolidate(List<Range> ranges) {
+        ranges.sort(Comparator.comparingLong(Range::min).thenComparingLong(Range::max));
+
+        List<Range> result = new ArrayList<>();
+        while (!ranges.isEmpty()) {
+            Range range = ranges.getFirst();
+
+            // Check if we need to merge it with the previous range.
+            if (!result.isEmpty()) {
+                Range previousRange = result.getLast();
+                if (previousRange.max >= range.min - 1 && previousRange.max < range.max) {
+                    result.remove(previousRange);
+                    result.add(new Range(previousRange.min, range.max));
+                    continue;
+                } else if (previousRange.max >= range.min - 1 && previousRange.max >= range.max) {
+                    // The previous range overlaps the current range, so we do nothing.
+                    ranges.removeFirst();
+                    continue;
+                }
+
+                // If we don't overlap with the previous range, we continue with the rest of the code.
+            }
+
+            result.add(range);
+            ranges.removeFirst();
+        }
+        return result;
     }
 }
